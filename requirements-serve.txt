@@ -1,0 +1,8 @@
+# Runtime dependencies only (what goes in the Docker image)
+fastapi==0.165.0
+uvicorn[standard]==0.54.0
+pydantic==2.13.5
+numpy==2.5.3
+pandas==3.0.5
+lightgbm==4.7.0
+catboost==1.2.10

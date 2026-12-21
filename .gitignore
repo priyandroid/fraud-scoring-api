@@ -1,0 +1,12 @@
+data/
+mlruns/
+mlartifacts/
+mlflow.db
+workspace/
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+catboost_info/
+reports/*
+!reports/.gitkeep

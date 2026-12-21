@@ -1,0 +1,9 @@
+# Training, monitoring, load testing and tests
+-r requirements-serve.txt
+scikit-learn==1.9.1
+mlflow==3.18.0
+pyarrow==26.0.1
+evidently==0.7.23
+locust==2.47.0
+pytest==9.1.1
+httpx==0.28.1

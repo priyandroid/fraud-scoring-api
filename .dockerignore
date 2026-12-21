@@ -1,0 +1,14 @@
+data/
+mlruns/
+mlflow.db
+reports/
+workspace/
+.git/
+.github/
+tests/
+loadtest/
+monitoring/
+training/
+**/__pycache__
+*.pyc
+.pytest_cache
