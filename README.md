@@ -31,24 +31,25 @@ flowchart LR
 
 ## Results
 
-> Fill this table from your own run on the real Kaggle data (`make train`, then deploy, then
-> `make loadtest monitor API_URL=http://<ec2-ip>`). The committed `models/` were trained on
-> **synthetic** data so CI works before you download Kaggle; `GET /models` reports `data_source`
-> so nobody is misled.
+Measured on the IEEE-CIS data with an out-of-time split: the final month was held out and
+replayed through the API deployed on AWS EC2 (t3.small, ap-south-1).
 
 | | Value |
 |---|---|
-| Out-of-time validation ROC-AUC / PR-AUC (champion) | 0.93/ 0.61 |
-| Recall at 2% FPR | 0.61 |
-| Model latency per request (p50 / p95) | 0.36 ms/ 1.5 ms|
-| Load test on EC2 t3.small, 50 users: RPS / p95 | 492/ 88 ms |
-| Weeks flagged for drift / top drifting features | 1 out of 6/ V307, V294, V310, id_31 |
-| Champion vs challenger PR-AUC difference (95% CI) and decision | -0.0220, 95% CI [-0.0288, -0.0145], kept champion |
+| Validation ROC-AUC / PR-AUC (champion, out-of-time) | 0.93 / 0.61 |
+| Recall at 2% false positive rate | 0.61 (precision 0.53, 4% of transactions flagged) |
+| Model inference per request, server-side (p50 / p95) | 0.36 ms / 1.5 ms |
+| Load test, 50 concurrent users on one t3.small | 492 requests/s, p95 88 ms |
+| Drift on replayed traffic | 1 of 6 weeks flagged; top features V307, V294, V310, id_31 |
+| Champion vs challenger (shadow mode) | PR-AUC −0.022 (95% CI −0.029 to −0.015) → kept champion |
 
-Dry run on synthetic data, all local (2 vCPU shared by API and Locust): 0.06 ms LightGBM and
-0.14 ms CatBoost per request; about 650 RPS with p95 76 ms at 50 concurrent users with zero
-failures; the injected drift in the final month was flagged in every week; and the challenger
-was correctly **not** promoted (PR-AUC −0.018, 95% CI excluded zero).
+CI runs the full test suite on schema-identical synthetic data, so it never needs the Kaggle files.
+
+### Screenshots
+
+| API docs | Drift dashboard | CI/CD run |
+|---|---|---|
+| ![API docs](docs/api-docs.png) | ![Evidently drift dashboard](docs/evidently.png) | ![GitHub Actions run](docs/actions.png) |
 
 ## What is in here
 
@@ -90,19 +91,24 @@ make loadtest API_URL=http://localhost:8080
    `make loadtest monitor API_URL=http://<ip>` (set `ADMIN_TOKEN` from SSM for the monitoring endpoints).
 5. `./deploy/teardown_aws.sh` when you're done, to stop spending credits.
 
+GitHub now issues OIDC tokens whose subject includes numeric owner and repo IDs
+(`repo:<owner>@<id>/<repo>@<id>:ref:refs/heads/main`). If the deploy fails with
+"Not authorized to perform sts:AssumeRoleWithWebIdentity", set the role's trust-policy `sub`
+to the exact value your workflow receives.
+
 Cost: t3.micro and t3.small are free-tier eligible for accounts created on or after 15 July 2025,
-which run on credits. Public IPv4 and ECR storage are billed against those credits too. Run the
-teardown script when you finish.
+which run on credits. Public IPv4 and ECR storage are billed against those credits too. The
+deployment was torn down after the run; `bootstrap_aws.sh` brings it back in about 5 minutes.
 
 ## Design decisions
 
 - **Out-of-time split, not random.** Train on days < 120, tune on days 120–150, and hold back the final month as "future traffic". A random split leaks future fraud patterns and inflates AUC.
 - **Threshold set by false positive rate.** The operating point is the highest-recall threshold at ≤ 2% FPR on validation. In practice the alert budget, not AUC, decides how a fraud model is used.
-- **Stateless features only.** Everything the model sees comes in the request, so the API needs no feature store. Velocity features (such as card transactions in the last hour) usually help most on this data; they would need Redis or DynamoDB and are the first item below.
+- **Stateless features only.** Everything the model sees comes in the request, so the API needs no feature store. Velocity features (such as card transactions in the last hour) are the biggest known gain on this data; they would need Redis or DynamoDB and are the first item below.
 - **Train/serve parity is tested.** Training uses pandas and serving uses a pure-Python path (about 100× faster for one row). `tests/test_features.py` checks the two give identical features, and `test_api_matches_offline_scoring` checks the API returns the offline score.
 - **Shadow mode adds no latency.** The challenger runs in a FastAPI background task after the response is sent, inside a try/except, so a broken challenger can never affect a live decision.
-- **Promotion is a statistical decision.** The challenger replaces the champion only if its PR-AUC gain has a 95% paired-bootstrap CI above zero, recall at the operating point does not drop, and p95 latency stays under budget.
-- **Drift alerts watch the model's output as well as its inputs.** Drift in raw features is common and often harmless (IEEE-CIS `D*` columns are time deltas that grow with the calendar). Drift in the score distribution is what changes alert volumes, so it raises an alert on its own.
+- **Promotion is a statistical decision.** The challenger replaces the champion only if its PR-AUC gain has a 95% paired-bootstrap CI above zero, recall at the operating point does not drop, and p95 latency stays under budget. On the replayed month, CatBoost lost on PR-AUC with the whole interval below zero, so LightGBM stayed live.
+- **Drift alerts watch the model's output as well as its inputs.** Drift in raw features is common and often harmless, while drift in the score distribution changes alert volumes, so it raises an alert on its own. In the replay, the anonymised V-features V307, V294 and V310 and the browser version (id_31) drifted most, and one of six weeks crossed the alert rule.
 - **EC2, not App Runner.** App Runner [stopped accepting new customers on 30 April 2026](https://docs.aws.amazon.com/apprunner/latest/dg/apprunner-availability-change.html). ECS Express Mode is the managed replacement but adds a load balancer cost. One EC2 instance with SSM deploys (no SSH port, no stored AWS keys thanks to GitHub OIDC) is the cheapest honest "deployed on AWS".
 - **One uvicorn worker.** The shadow log buffer is per-process. You scale by adding instances behind a load balancer and moving the log to Kinesis Firehose → S3, not by adding workers.
 
