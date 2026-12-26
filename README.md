@@ -38,12 +38,12 @@ flowchart LR
 
 | | Value |
 |---|---|
-| Out-of-time validation ROC-AUC / PR-AUC (champion) | _from `reports/training_results.json`_ |
-| Recall at 2% FPR | _" "_ |
-| Model latency per request (p50 / p95) | _from `reports/shadow_comparison.md`_ |
-| Load test on EC2 t3.small, 50 users: RPS / p95 | _from `reports/locust_summary.json`_ |
-| Weeks flagged for drift / top drifting features | _from `reports/drift_summary.csv`_ |
-| Champion vs challenger PR-AUC difference (95% CI) and decision | _from `reports/shadow_comparison.md`_ |
+| Out-of-time validation ROC-AUC / PR-AUC (champion) | 0.93/ 0.61 |
+| Recall at 2% FPR | 0.61 |
+| Model latency per request (p50 / p95) | 0.36 ms/ 1.5 ms|
+| Load test on EC2 t3.small, 50 users: RPS / p95 | 492/ 88 ms |
+| Weeks flagged for drift / top drifting features | 1 out of 6/ V307, V294, V310, id_31 |
+| Champion vs challenger PR-AUC difference (95% CI) and decision | -0.0220, 95% CI [-0.0288, -0.0145], kept champion |
 
 Dry run on synthetic data, all local (2 vCPU shared by API and Locust): 0.06 ms LightGBM and
 0.14 ms CatBoost per request; about 650 RPS with p95 76 ms at 50 concurrent users with zero
