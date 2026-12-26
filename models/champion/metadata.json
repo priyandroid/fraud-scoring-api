@@ -1,8 +1,8 @@
 {
   "name": "fraud-scorer",
   "flavor": "lightgbm",
-  "version": 1,
-  "threshold": 0.20798430083437472,
+  "version": 3,
+  "threshold": 0.11423473492163289,
   "features": [
     "TransactionAmt",
     "card1",
@@ -54,18 +54,18 @@
     "DeviceType",
     "id_31"
   ],
-  "data_source": "synthetic",
-  "mlflow_run_id": "fcfb0f9bf46849d38735f486b35362c3",
+  "data_source": "ieee-cis",
+  "mlflow_run_id": "14ac92da37f34ecaafba03ab9e888811",
   "val_metrics": {
-    "val_roc_auc": 0.8769,
-    "val_pr_auc": 0.37988,
-    "val_recall": 0.3439,
-    "val_precision": 0.43536,
-    "val_fpr": 0.01984,
-    "val_alert_rate": 0.03364,
-    "threshold": 0.20798,
-    "train_seconds": 5.48616,
-    "single_row_ms": 14.1083
+    "val_roc_auc": 0.92981,
+    "val_pr_auc": 0.61379,
+    "val_recall": 0.61411,
+    "val_precision": 0.52603,
+    "val_fpr": 0.01991,
+    "val_alert_rate": 0.04054,
+    "threshold": 0.11423,
+    "train_seconds": 16.23089,
+    "single_row_ms": 5.82459
   },
   "alias": "champion"
 }
